@@ -4,7 +4,7 @@
 
 NEXORA is an AI-powered Indian stock research and investment intelligence platform focused on **NSE** and **BSE** listed equities. It is being built as a commercially viable fintech SaaS product that helps beginner investors, retail investors, and experienced market participants analyze companies with verified financial data, deterministic calculations, and evidence-backed AI research.
 
-> **Status:** Task 001 — Project Foundation & Engineering Setup complete. Application code, dependencies, and external integrations have not been implemented yet.  
+> **Status:** Task 002A — Backend & Infrastructure Foundation (FastAPI skeleton, SQLAlchemy 2.x/Alembic, PostgreSQL 16 + `pgvector` and Redis Docker Compose). No financial models, AI integrations, or frontend code have been implemented yet.
 > **Brand Notice:** *NEXORA* is a working brand name. Trademark and domain availability have not been verified.  
 > **Regulatory Notice:** NEXORA does not currently provide personalized investment advice or SEBI-regulated buy/sell recommendations. Formal Indian securities-law review is required before launching any advisory or research-analyst-regulated features.
 
@@ -89,24 +89,86 @@ nexora/
 
 ---
 
-## Local Development Plans
+## Local Development Setup (Backend & Infrastructure)
 
-### Prerequisites (for upcoming implementation tasks)
+### Prerequisites
 
 - **Git** (2.40+)
-- **Node.js** (20 LTS or newer) and a JS package manager (`pnpm` or `npm`)
-- **Python** (3.11 or 3.12+)
-- **Docker & Docker Compose** (for local PostgreSQL with `pgvector` and Redis)
+- **Python** (3.12+)
+- **uv** (Python package and environment manager)
+- **Docker Desktop / Docker Engine** with Docker Compose (for PostgreSQL 16 + `pgvector` and Redis)
+- **Node.js** (20 LTS or newer, for upcoming frontend tasks)
 
-### Planned Setup Workflow (Task 002+)
+### 1. Install `uv` (Windows PowerShell)
 
-Once application scaffolding is approved and added:
+If `uv` is not already installed:
 
-1. Copy `.env.example` to `.env` and populate local-only values.
-2. Start PostgreSQL (`pgvector`) and Redis via Docker Compose from `infrastructure/`.
-3. Run Alembic database migrations inside `apps/api/`.
-4. Start the FastAPI server (`apps/api/`) and Next.js dev server (`apps/web/`).
-5. Run automated tests for deterministic financial calculations, API endpoints, and frontend components.
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+### 2. Configure Environment Variables
+
+Copy `.env.example` to `.env` at the repository root and update local-only credentials as needed:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Never commit `.env` or add real API keys/secrets.
+
+### 3. Start PostgreSQL 16 (`pgvector`) and Redis
+
+From the repository root:
+
+```powershell
+docker compose up -d
+docker compose ps
+```
+
+Ports are bound strictly to `127.0.0.1` (`5432` for PostgreSQL, `6379` for Redis) with named persistent volumes and health checks.
+
+### 4. Install Backend Dependencies
+
+```powershell
+Set-Location apps/api
+uv sync --all-groups
+```
+
+### 5. Run Database Migrations (Alembic)
+
+With PostgreSQL running, apply migrations from `apps/api`:
+
+```powershell
+uv run alembic upgrade head
+```
+
+The initial migration (`0001_enable_pgvector`) enables the PostgreSQL `vector` extension.
+
+### 6. Start the FastAPI Server
+
+From `apps/api`:
+
+```powershell
+uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Available foundation endpoints:
+
+- `GET http://127.0.0.1:8000/health` — Application liveness (independent of DB/Redis).
+- `GET http://127.0.0.1:8000/api/v1/health` — Versioned liveness endpoint.
+- `GET http://127.0.0.1:8000/api/v1/health/ready` — Explicit PostgreSQL and Redis readiness check (`200` when ready, `503` otherwise).
+- `GET http://127.0.0.1:8000/docs` — Interactive OpenAPI documentation (enabled in `development`/`test` only).
+
+### 7. Run Tests and Ruff Checks
+
+From `apps/api`:
+
+```powershell
+uv run pytest
+uv run ruff check .
+uv run ruff format --check .
+```
 
 ---
 

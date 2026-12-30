@@ -1,0 +1,63 @@
+# =============================================================================
+# NEXORA — Local Development Infrastructure
+# Starts PostgreSQL 16 (with pgvector) and Redis for local development only.
+# Copy .env.example to .env and set local credentials before running.
+# =============================================================================
+
+name: nexora
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: nexora-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nexora_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-nexora_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - nexora_postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-nexora_app} -d ${POSTGRES_DB:-nexora_dev}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - nexora_internal
+
+  redis:
+    image: redis:7-alpine
+    container_name: nexora-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - nexora_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - nexora_internal
+
+volumes:
+  nexora_postgres_data:
+    name: nexora_postgres_data
+  nexora_redis_data:
+    name: nexora_redis_data
+
+networks:
+  nexora_internal:
+    name: nexora_internal
+    driver: bridge
