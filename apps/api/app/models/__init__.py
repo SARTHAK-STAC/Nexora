@@ -1,9 +1,15 @@
-"""ORM models package.
-
-Financial and domain models will be added in Phase 2 according to docs/DATABASE_DESIGN.md.
-No speculative tables are defined in Task 002A.
-"""
+"""ORM models package for NEXORA backend."""
 
 from app.db.base import Base
+from app.models.company import Company
+from app.models.data_source import DataSource
+from app.models.financial_metric import FinancialMetric
+from app.models.financial_statement import FinancialStatement
 
-__all__ = ["Base"]
+__all__ = [
+    "Base",
+    "Company",
+    "DataSource",
+    "FinancialMetric",
+    "FinancialStatement",
+]
