@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #080a0f;
+  --surface: #10141d;
+  --surface-elevated: #171d28;
+  --text-primary: #f4f5f7;
+  --text-secondary: #9aa3b2;
+  --text-muted: #6f7887;
+  --accent: #e9b65a;
+  --accent-hover: #f0c574;
+  --accent-soft: rgba(233, 182, 90, 0.12);
+  --border: #252c38;
+  --border-subtle: #1b222e;
+  --status-ok: #4cc38a;
+  --status-ok-soft: rgba(76, 195, 138, 0.12);
+  --status-error: #e56b6f;
+  --status-error-soft: rgba(229, 107, 111, 0.12);
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-foreground: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-status-ok: var(--status-ok);
+  --color-status-ok-soft: var(--status-ok-soft);
+  --color-status-error: var(--status-error);
+  --color-status-error-soft: var(--status-error-soft);
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  color-scheme: dark;
+  background-color: var(--bg);
+  color: var(--text-primary);
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}

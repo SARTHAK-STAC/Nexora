@@ -4,7 +4,7 @@
 
 NEXORA is an AI-powered Indian stock research and investment intelligence platform focused on **NSE** and **BSE** listed equities. It is being built as a commercially viable fintech SaaS product that helps beginner investors, retail investors, and experienced market participants analyze companies with verified financial data, deterministic calculations, and evidence-backed AI research.
 
-> **Status:** Task 002A — Backend & Infrastructure Foundation (FastAPI skeleton, SQLAlchemy 2.x/Alembic, PostgreSQL 16 + `pgvector` and Redis Docker Compose). No financial models, AI integrations, or frontend code have been implemented yet.
+> **Status:** Task 002B — Backend, Infrastructure & Frontend Foundation complete (FastAPI skeleton, SQLAlchemy 2.x/Alembic, PostgreSQL 16 + `pgvector` and Redis Docker Compose, and Next.js App Router frontend shell). No financial models, real market data, authentication, or AI integrations have been implemented yet.
 > **Brand Notice:** *NEXORA* is a working brand name. Trademark and domain availability have not been verified.  
 > **Regulatory Notice:** NEXORA does not currently provide personalized investment advice or SEBI-regulated buy/sell recommendations. Formal Indian securities-law review is required before launching any advisory or research-analyst-regulated features.
 
@@ -168,6 +168,60 @@ From `apps/api`:
 uv run pytest
 uv run ruff check .
 uv run ruff format --check .
+```
+
+---
+
+## Local Development Setup (Frontend)
+
+### Prerequisites
+
+- **Node.js** (20 LTS or newer)
+- **pnpm** (package manager)
+
+### 1. Install `pnpm` (Windows PowerShell)
+
+If `pnpm` is not already installed:
+
+```powershell
+npm install -g pnpm
+```
+
+### 2. Configure Frontend Environment Variables
+
+Copy `apps/web/.env.example` to `apps/web/.env.local` if you need to override the backend API URL:
+
+```powershell
+Copy-Item apps/web/.env.example apps/web/.env.local
+```
+
+Only public variables prefixed with `NEXT_PUBLIC_` belong in frontend configuration (never secrets or API keys).
+
+### 3. Install Frontend Dependencies
+
+```powershell
+Set-Location apps/web
+pnpm install
+```
+
+### 4. Start the Development Server
+
+From `apps/web`:
+
+```powershell
+pnpm dev
+```
+
+Open `http://localhost:3000`. The Overview and Settings pages include a live liveness check targeting `NEXT_PUBLIC_API_BASE_URL/health`.
+
+### 5. Lint, Typecheck, and Production Build
+
+From `apps/web`:
+
+```powershell
+pnpm lint
+pnpm exec tsc --noEmit
+pnpm build
 ```
 
 ---
