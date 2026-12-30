@@ -11,6 +11,7 @@ from app.api.routes.calculations import router as calculations_router
 from app.api.routes.companies import router as companies_router
 from app.api.routes.financials import router as financials_router
 from app.api.routes.health import router as health_router
+from app.api.routes.quality import router as quality_router
 from app.core.config import Settings, get_settings
 from app.db.session import dispose_engine
 
@@ -67,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(companies_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(financials_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(calculations_router, prefix=resolved_settings.api_v1_prefix)
+    application.include_router(quality_router, prefix=resolved_settings.api_v1_prefix)
 
     return application
 
