@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.auth import router as auth_router
 from app.api.routes.calculations import router as calculations_router
 from app.api.routes.companies import router as companies_router
 from app.api.routes.financials import router as financials_router
@@ -65,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     application.include_router(health_router)
+    application.include_router(auth_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(companies_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(financials_router, prefix=resolved_settings.api_v1_prefix)
     application.include_router(calculations_router, prefix=resolved_settings.api_v1_prefix)
