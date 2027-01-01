@@ -80,3 +80,10 @@ class DataQualityStatus(StrEnum):
     REVISED = "revised"
     UNVERIFIED = "unverified"
     MISSING = "missing"
+
+
+class UserRole(StrEnum):
+    """Authorization role for authenticated NEXORA users."""
+
+    USER = "user"
+    ADMIN = "admin"

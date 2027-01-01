@@ -14,6 +14,8 @@ ROOT_ENV_FILE = REPO_ROOT / ".env"
 
 _DEV_DATABASE_DEFAULT = "postgresql+psycopg://localhost:5432/nexora_dev"
 _DEV_DATABASE_MARKER = "localhost:5432/nexora_dev"
+_DEV_JWT_SECRET_DEFAULT = "replace_with_generated_secret_key"
+_MIN_JWT_SECRET_LENGTH = 32
 _PLACEHOLDER_MARKERS = ("change_me", "replace_with", "example_password")
 
 
@@ -32,6 +34,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        hide_input_in_errors=True,
     )
 
     app_name: str = Field(default="NEXORA", validation_alias=AliasChoices("APP_NAME"))
@@ -63,6 +66,32 @@ class Settings(BaseSettings):
     allowed_origins: str = Field(
         default="http://localhost:3000",
         validation_alias=AliasChoices("ALLOWED_ORIGINS", "CORS_ORIGINS"),
+    )
+
+    # Authentication & session settings (endpoints/JWT services added in Task 004B.2+)
+    jwt_secret_key: SecretStr = Field(
+        default=SecretStr(_DEV_JWT_SECRET_DEFAULT),
+        validation_alias=AliasChoices("JWT_SECRET_KEY"),
+    )
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = Field(
+        default="HS256",
+        validation_alias=AliasChoices("JWT_ALGORITHM"),
+    )
+    access_token_expire_minutes: int = Field(
+        default=30,
+        ge=1,
+        le=1440,
+        validation_alias=AliasChoices("ACCESS_TOKEN_EXPIRE_MINUTES"),
+    )
+    refresh_token_expire_days: int = Field(
+        default=7,
+        ge=1,
+        le=90,
+        validation_alias=AliasChoices("REFRESH_TOKEN_EXPIRE_DAYS"),
+    )
+    cookie_secure: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("COOKIE_SECURE"),
     )
 
     @property
@@ -107,6 +136,20 @@ class Settings(BaseSettings):
 
             if "*" in self.cors_origins_list:
                 raise ValueError("Wildcard CORS origins ('*') are forbidden in production.")
+
+            jwt_secret = self.jwt_secret_key.get_secret_value().strip()
+            if not jwt_secret:
+                raise ValueError("JWT_SECRET_KEY must be set in staging and production.")
+            if any(marker in jwt_secret.lower() for marker in _PLACEHOLDER_MARKERS):
+                raise ValueError(
+                    "JWT_SECRET_KEY contains a placeholder value and cannot be used "
+                    "in staging or production."
+                )
+            if len(jwt_secret) < _MIN_JWT_SECRET_LENGTH:
+                raise ValueError(
+                    f"JWT_SECRET_KEY must be at least {_MIN_JWT_SECRET_LENGTH} characters "
+                    "in staging and production."
+                )
 
         return self
 
