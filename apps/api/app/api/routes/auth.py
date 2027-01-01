@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.deps.auth import get_current_user
 from app.core.config import Settings, get_settings
 from app.core.security import (
     create_access_token,
@@ -209,3 +210,16 @@ def logout_user(
     revoke_single_session(db, raw_token=raw_refresh)
     clear_auth_cookies(response, settings=settings)
     return LogoutResponse()
+
+
+@router.get(
+    "/me",
+    response_model=UserResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Return the currently authenticated user's profile",
+)
+def get_me(
+    current_user: User = Depends(get_current_user),  # noqa: B008
+) -> UserResponse:
+    """Return authoritative database user details without mutating state or tokens."""
+    return UserResponse.model_validate(current_user)
