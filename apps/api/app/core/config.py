@@ -151,6 +151,9 @@ class Settings(BaseSettings):
                     "in staging and production."
                 )
 
+            if not self.cookie_secure:
+                raise ValueError("COOKIE_SECURE must be true in staging and production.")
+
         return self
 
 

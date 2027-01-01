@@ -169,7 +169,10 @@ def test_login_success_returns_valid_access_token_without_secrets(
     assert "refresh_token" not in body
     assert "password_hash" not in body["user"]
     assert "StrongPassword!123" not in login.text
-    assert "set-cookie" not in {k.lower() for k in login.headers}
+    # Refresh cookie is HttpOnly; raw refresh token never appears in JSON.
+    set_cookie_headers = login.headers.get_list("set-cookie")
+    assert any("nexora_refresh_token=" in h and "HttpOnly" in h for h in set_cookie_headers)
+    assert any("nexora_csrf_token=" in h for h in set_cookie_headers)
 
     claims = decode_access_token(body["access_token"], settings=test_settings)
     assert str(claims.sub) == user_id

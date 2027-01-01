@@ -147,6 +147,7 @@ def test_prod_allows_explicit_non_default_localhost_database_url() -> None:
         DATABASE_URL="postgresql+psycopg://nexora:real_strong_pw@localhost:5432/nexora_prod",
         REDIS_URL="redis://:real_redis_pw@localhost:6379/0",
         JWT_SECRET_KEY="x" * 48,
+        COOKIE_SECURE=True,
         ALLOWED_ORIGINS="https://app.example.com",
     )
     assert settings.app_env == "production"

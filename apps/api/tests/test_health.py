@@ -37,6 +37,7 @@ def test_app_disables_docs_in_production() -> None:
             APP_ENV="production",
             DATABASE_URL="postgresql+psycopg://nexora:super_strong_val@db.internal:5432/nexora",
             JWT_SECRET_KEY="a" * 48,
+            COOKIE_SECURE=True,
             ALLOWED_ORIGINS="https://app.example.com",
         )
     )

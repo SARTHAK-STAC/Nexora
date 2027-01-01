@@ -1,6 +1,7 @@
-"""Versioned user registration and login endpoints."""
+"""Versioned user registration, login, refresh-token rotation, and logout endpoints."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -15,11 +16,29 @@ from app.core.security import (
 from app.db.session import get_db
 from app.models.enums import UserRole
 from app.models.user import User
-from app.schemas.auth import LoginRequest, LoginResponse, RegisterRequest, UserResponse
+from app.schemas.auth import (
+    LoginRequest,
+    LoginResponse,
+    LogoutResponse,
+    RegisterRequest,
+    UserResponse,
+)
+from app.services.auth_sessions import (
+    REFRESH_COOKIE_NAME,
+    RefreshTokenError,
+    clear_auth_cookies,
+    issue_refresh_session,
+    revoke_single_session,
+    rotate_refresh_session,
+    set_auth_cookies,
+    verify_csrf_double_submit,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 _INVALID_CREDENTIALS_DETAIL = "Invalid email or password."
+_INVALID_REFRESH_DETAIL = "Invalid or expired refresh token."
+_CSRF_FAILURE_DETAIL = "CSRF validation failed."
 
 
 @router.post(
@@ -67,10 +86,11 @@ def register_user(
     "/login",
     response_model=LoginResponse,
     status_code=status.HTTP_200_OK,
-    summary="Authenticate user and issue a short-lived access token",
+    summary="Authenticate user and issue access token + HttpOnly refresh cookie",
 )
 def login_user(
     payload: LoginRequest,
+    response: Response,
     db: Session = Depends(get_db),  # noqa: B008
     settings: Settings = Depends(get_settings),  # noqa: B008
 ) -> LoginResponse:
@@ -92,9 +112,100 @@ def login_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    raw_refresh, session = issue_refresh_session(db, user_id=user.id, settings=settings)
+    db.commit()
+
+    set_auth_cookies(
+        response,
+        raw_refresh_token=raw_refresh,
+        expires_at=session.expires_at,
+        settings=settings,
+    )
     access_token = create_access_token(user.id, user.role, settings=settings)
     return LoginResponse(
         access_token=access_token,
         expires_in=settings.access_token_expire_minutes * 60,
         user=UserResponse.model_validate(user),
     )
+
+
+def _unauthorized_refresh_response(*, settings: Settings, clear_cookies: bool) -> JSONResponse:
+    error_response = JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={"detail": _INVALID_REFRESH_DETAIL},
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if clear_cookies:
+        clear_auth_cookies(error_response, settings=settings)
+    return error_response
+
+
+@router.post(
+    "/refresh",
+    response_model=LoginResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Rotate refresh token cookie and issue a new access token",
+)
+def refresh_tokens(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> LoginResponse | JSONResponse:
+    """Rotate opaque refresh token using double-submit CSRF validation and replay detection."""
+    if not verify_csrf_double_submit(request):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=_CSRF_FAILURE_DETAIL,
+        )
+
+    raw_refresh = request.cookies.get(REFRESH_COOKIE_NAME)
+    if not raw_refresh:
+        return _unauthorized_refresh_response(settings=settings, clear_cookies=True)
+
+    try:
+        new_raw_refresh, new_session, user = rotate_refresh_session(
+            db,
+            raw_token=raw_refresh,
+            settings=settings,
+        )
+    except RefreshTokenError as exc:
+        return _unauthorized_refresh_response(settings=settings, clear_cookies=exc.clear_cookies)
+
+    set_auth_cookies(
+        response,
+        raw_refresh_token=new_raw_refresh,
+        expires_at=new_session.expires_at,
+        settings=settings,
+    )
+    access_token = create_access_token(user.id, user.role, settings=settings)
+    return LoginResponse(
+        access_token=access_token,
+        expires_in=settings.access_token_expire_minutes * 60,
+        user=UserResponse.model_validate(user),
+    )
+
+
+@router.post(
+    "/logout",
+    response_model=LogoutResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Revoke current refresh session and clear auth cookies",
+)
+def logout_user(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),  # noqa: B008
+    settings: Settings = Depends(get_settings),  # noqa: B008
+) -> LogoutResponse:
+    """Idempotently revoke only the current refresh session and clear auth cookies."""
+    if not verify_csrf_double_submit(request):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=_CSRF_FAILURE_DETAIL,
+        )
+
+    raw_refresh = request.cookies.get(REFRESH_COOKIE_NAME, "")
+    revoke_single_session(db, raw_token=raw_refresh)
+    clear_auth_cookies(response, settings=settings)
+    return LogoutResponse()

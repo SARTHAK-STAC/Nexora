@@ -51,9 +51,15 @@ class UserResponse(BaseModel):
 
 
 class LoginResponse(BaseModel):
-    """Access-token login response (no refresh token issued in Task 004B.3.1)."""
+    """Access-token login / refresh response (raw refresh tokens are never in JSON)."""
 
     access_token: str
     token_type: Literal["bearer"] = "bearer"
     expires_in: int
     user: UserResponse
+
+
+class LogoutResponse(BaseModel):
+    """Idempotent logout confirmation without internal session details."""
+
+    status: Literal["logged_out"] = "logged_out"
