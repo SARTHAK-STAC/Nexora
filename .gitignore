@@ -66,3 +66,12 @@ Desktop.ini
 *.swp
 *.swo
 *~
+
+# Python tooling
+.pyright/
+.dmypy.json
+.pyre/
+
+# Test artifacts
+test-results/
+playwright-report/
